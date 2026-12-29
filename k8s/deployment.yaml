@@ -1,0 +1,58 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: kubepilot
+  labels:
+    app: kubepilot
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: kubepilot
+
+  template:
+    metadata:
+      labels:
+        app: kubepilot
+
+    spec:
+      containers:
+        - name: kubepilot
+          image: kubepilot:2.0
+          imagePullPolicy: IfNotPresent
+
+          envFrom:
+             - configMapRef:
+                 name: kubepilot-config
+             - secretRef:
+                 name: kubepilot-secret     
+
+          ports:
+            - containerPort: 5000
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
