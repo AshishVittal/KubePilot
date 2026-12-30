@@ -1,26 +1,74 @@
-# KubePilot — Kubernetes Application Monitoring & Autoscaling
+# KubePilot – Kubernetes Monitoring & Autoscaling
 
-[![KubePilot CI](https://github.com/AshishVittal/KubePilot/actions/workflows/ci.yml/badge.svg)](https://github.com/AshishVittal/KubePilot/actions/workflows/ci.yml)
+KubePilot is a containerized Python application deployed on Kubernetes. The project demonstrates how to deploy, manage, monitor, and automatically scale application workloads using Kubernetes, Docker, Prometheus, and Grafana.
 
-## Overview
+The goal is to simulate a real-world cloud-native application environment and demonstrate practical DevOps and Kubernetes concepts.
 
-KubePilot is a containerized Python application deployed on Kubernetes, designed to demonstrate application deployment, health monitoring, resource management, horizontal pod autoscaling, and observability.
+## Project Overview
 
-The project simulates a real-world cloud-native application environment where workloads can increase and Kubernetes automatically adjusts application replicas based on CPU utilization.
+KubePilot demonstrates:
+
+- Containerization using Docker.
+- Kubernetes application deployment and service exposure.
+- ConfigMap and Secret-based configuration management.
+- Liveness and readiness health probes.
+- Horizontal Pod Autoscaling (HPA).
+- CPU and memory monitoring using Prometheus.
+- Grafana dashboards for workload visualization.
+- Automated application testing and Docker image building using GitHub Actions.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    A[User Request] --> B[Flask Application]
-    B --> C[Docker Container]
-    C --> D[Kubernetes Deployment]
-    D --> E[Service]
-    E --> F[Application Pods]
-    G[Horizontal Pod Autoscaler] --> D
-    H[Metrics Server] --> G
-    I[Prometheus] --> J[Grafana]
-    F --> I
+```text
+             Developer
+                 |
+                 v
+             GitHub
+                 |
+                 v
+          GitHub Actions
+          (CI Pipeline)
+                 |
+          Build & Test
+                 |
+                 v
+            Docker Image
+                 |
+                 v
+          Kubernetes Cluster
+              (Minikube)
+                 |
+          NGINX Ingress
+                 |
+                 v
+            Kubernetes
+              Service
+                 |
+          +------+------+
+          |             |
+          v             v
+       Pod 1          Pod 2
+          |             |
+          +------+------+
+                 |
+          KubePilot Flask App
+
+          Monitoring Layer
+                 |
+          +------+------+
+          |             |
+          v             v
+       Prometheus     Grafana
+          |
+          v
+   Kubernetes Metrics
+   and Application Pods
+
+       Horizontal Pod
+       Autoscaler (HPA)
+                 |
+       Automatically adjusts
+        replica count
 ```
 
 ## Technology Stack
@@ -28,56 +76,133 @@ flowchart TD
 | Category | Technologies |
 |---|---|
 | Application | Python, Flask |
+| Application Server | Gunicorn |
 | Containerization | Docker |
-| Orchestration | Kubernetes, Minikube |
-| Autoscaling | Kubernetes HPA |
-| Monitoring | Prometheus, Grafana |
-| Metrics | Metrics Server |
+| Orchestration | Kubernetes |
+| Local Cluster | Minikube |
 | Package Management | Helm |
+| Ingress | NGINX Ingress Controller |
+| Autoscaling | Kubernetes HPA |
+| Monitoring | Prometheus |
+| Visualization | Grafana |
 | CI | GitHub Actions |
 | Version Control | Git, GitHub |
-
-## Key Features
-
-### 1. Containerized Application
-- Flask application packaged using Docker.
-- Gunicorn used as the production WSGI application server.
-- Dedicated health and workload simulation endpoints.
-
-### 2. Kubernetes Deployment
-- Kubernetes Deployment maintaining two application replicas.
-- ClusterIP Service for internal application access.
-- NGINX Ingress for HTTP routing.
-- ConfigMap and Kubernetes Secret references for configuration.
-- Readiness and liveness probes.
-
-### 3. Horizontal Pod Autoscaling
-- CPU-based autoscaling using Kubernetes HPA.
-- Minimum replicas: 2.
-- Maximum replicas: 6.
-- CPU utilization target: 50%.
-
-### 4. Monitoring and Observability
-- Prometheus for metrics collection.
-- Grafana for visualization.
-- CPU and memory monitoring.
-- Pod readiness and replica count monitoring.
-
-### 5. Continuous Integration
-GitHub Actions automatically:
-1. Checks out the repository.
-2. Sets up Python 3.13.
-3. Installs application dependencies.
-4. Runs automated unit tests.
-5. Builds the Docker image.
+| Operating System | Windows 11 |
 
 ## Application Endpoints
 
-| Endpoint | Purpose |
+The KubePilot application exposes three HTTP endpoints.
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/` | GET | Returns application information and running status |
+| `/health` | GET | Returns application health status |
+| `/work` | GET | Executes a simulated CPU-intensive workload |
+
+### Workload Simulation
+
+The `/work` endpoint performs repeated SHA-256 hashing operations to simulate CPU-intensive application activity.
+
+This workload helps demonstrate Kubernetes resource monitoring and Horizontal Pod Autoscaling.
+
+## Kubernetes Deployment
+
+The application runs inside Docker containers and is deployed to a local Kubernetes cluster using Minikube.
+
+### Kubernetes Resources
+
+- **Deployment:** Manages application pods and replica count.
+- **Service:** Exposes the application internally within the cluster.
+- **Ingress:** Provides HTTP routing through the NGINX Ingress Controller.
+- **ConfigMap:** Stores non-sensitive application configuration.
+- **Secret:** Stores sensitive configuration values.
+- **Horizontal Pod Autoscaler:** Automatically adjusts the number of application replicas based on CPU utilization.
+
+### Health Checks
+
+KubePilot uses Kubernetes readiness and liveness probes.
+
+- **Readiness Probe:** Determines whether a pod is ready to receive traffic.
+- **Liveness Probe:** Checks whether the application is healthy and should continue running.
+
+Both probes use the `/health` endpoint.
+
+## Horizontal Pod Autoscaling
+
+KubePilot uses Kubernetes Horizontal Pod Autoscaler (HPA) to automatically adjust application replicas based on CPU utilization.
+
+**Configuration:**
+
+| Setting | Value |
 |---|---|
-| `/` | Application information |
-| `/health` | Application health check |
-| `/work` | CPU-intensive workload simulation |
+| Minimum replicas | 2 |
+| Maximum replicas | 6 |
+| CPU utilization target | 50% |
+
+### Autoscaling Test
+
+The application was tested under simulated CPU-intensive workloads.
+
+Observed behaviour:
+
+1. Application starts with 2 replicas.
+2. CPU utilization increases when workload requests are generated.
+3. HPA detects increased CPU utilization.
+4. Kubernetes scales the deployment up to 6 replicas.
+5. After workload stops and CPU utilization decreases, HPA scales the deployment back down to 2 replicas.
+
+This demonstrates automatic workload scaling based on resource utilization.
+
+## Monitoring with Prometheus and Grafana
+
+Prometheus collects Kubernetes metrics, while Grafana visualizes application and infrastructure performance through dashboards.
+
+The monitoring setup includes:
+
+- Pod CPU utilization.
+- Pod memory consumption.
+- Pod readiness and health.
+- Deployment desired and available replica counts.
+
+### Grafana Monitoring Dashboard
+
+The following screenshots show the monitoring dashboards created for KubePilot.
+
+**Complete Monitoring Dashboard**
+
+![KubePilot Grafana Dashboard](screenshots/kubepilot-dashboard.png)
+
+**CPU Usage**
+
+![CPU Usage](screenshots/cpu-usage.png)
+
+**Memory Usage**
+
+![Memory Usage](screenshots/memory-usage.png)
+
+**Pod Health**
+
+![Pod Health](screenshots/pod-health.png)
+
+**Replica Count**
+
+![Replica Count](screenshots/replica-count.png)
+
+## Continuous Integration – GitHub Actions
+
+KubePilot uses GitHub Actions to automate application validation and Docker image building.
+
+The CI pipeline is triggered when changes are pushed to the `main` branch or when a pull request targets `main`.
+
+### CI Pipeline Steps
+
+1. Checkout the GitHub repository.
+2. Set up the Python 3.13 environment.
+3. Install application dependencies.
+4. Execute automated unit tests.
+5. Build the Docker image.
+
+The pipeline helps verify application functionality and ensures that the Docker image can be built successfully.
 
 ## Project Structure
 
@@ -89,110 +214,123 @@ KubePilot/
 │       └── ci.yml
 │
 ├── k8s/
-│   ├── configmap.yaml
 │   ├── deployment.yaml
-│   ├── hpa.yaml
+│   ├── service.yaml
 │   ├── ingress.yaml
-│   ├── monitoring-values.yaml
-│   └── service.yaml
+│   ├── hpa.yaml
+│   └── monitoring-values.yaml
+│
+├── screenshots/
+│   ├── cpu-usage.png
+│   ├── kubepilot-dashboard.png
+│   ├── memory-usage.png
+│   ├── pod-health.png
+│   └── replica-count.png
 │
 ├── tests/
-│   └── test_app.py
 │
+├── app.py
+├── Dockerfile
+├── requirements.txt
 ├── .dockerignore
 ├── .gitignore
-├── Dockerfile
-├── app.py
-└── requirements.txt
+└── README.md
 ```
 
-## Local Development
+## Running the Project Locally
 
 ### Prerequisites
+
+Install the following tools:
+
+- Python
 - Docker Desktop
 - Minikube
 - kubectl
 - Helm
+- Git
 
-### Run the application
-
-Clone the repository:
+### 1. Clone the repository
 
 ```powershell
 git clone https://github.com/AshishVittal/KubePilot.git
 cd KubePilot
 ```
 
-Install dependencies and run tests:
+### 2. Install Python dependencies
 
 ```powershell
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
+```
+
+### 3. Run application tests
+
+```powershell
 python -m unittest discover -s tests -v
 ```
 
-### Build the Docker image
+### 4. Build Docker image
 
 ```powershell
 docker build -t kubepilot:2.0 .
 ```
 
-### Deploy to Minikube
-
-Start the cluster and load the local image:
+### 5. Start Minikube
 
 ```powershell
 minikube start
+```
+
+### 6. Load Docker image into Minikube
+
+```powershell
 minikube image load kubepilot:2.0
 ```
 
-Apply the Kubernetes configuration:
+### 7. Deploy Kubernetes resources
 
 ```powershell
-kubectl apply -f k8s/configmap.yaml
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
-kubectl apply -f k8s/hpa.yaml
-kubectl apply -f k8s/ingress.yaml
+kubectl apply -f k8s/
 ```
 
-**Note:** The Deployment expects a Kubernetes Secret named `kubepilot-secret`. Create that Secret in your cluster separately before applying the Deployment. Do not commit actual secret values to GitHub.
+Note: Create the Kubernetes Secret separately before deploying if it has not already been created. Do not commit sensitive Secret values to GitHub.
 
-### Verify deployment
+### 8. Verify deployment
 
 ```powershell
-kubectl get pods
 kubectl get deployments
+kubectl get pods
 kubectl get services
 kubectl get hpa
 ```
 
-## Monitoring
-
-Prometheus and Grafana are deployed using the Prometheus Community Helm chart.
-
-Grafana can be accessed locally through port forwarding:
+### 9. Monitor resource utilization
 
 ```powershell
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
+kubectl top nodes
+kubectl top pods
 ```
 
-Open `http://localhost:3000`.
+## Key Learning Outcomes
 
-## Project Status
+Through this project, I gained practical experience with:
 
-- [x] Flask application development
-- [x] Docker containerization
-- [x] Kubernetes deployment
-- [x] Service and Ingress configuration
-- [x] ConfigMap and Secret integration
-- [x] Readiness and liveness probes
-- [x] Horizontal Pod Autoscaling
-- [x] Prometheus and Grafana monitoring
-- [x] Automated application tests
-- [x] GitHub Actions CI pipeline
+- Containerizing Python applications using Docker.
+- Deploying and managing workloads in Kubernetes.
+- Understanding Kubernetes Deployments, Services, and Ingress.
+- Managing application configuration using ConfigMaps and Secrets.
+- Implementing Kubernetes health probes.
+- Configuring and testing Horizontal Pod Autoscaling.
+- Monitoring CPU and memory utilization.
+- Building Grafana monitoring dashboards.
+- Automating testing and Docker image builds using GitHub Actions.
+- Working with Kubernetes through kubectl and Helm.
 
-## Author
+## Repository
 
-**Ashish Vittal MR**
+**GitHub:** https://github.com/AshishVittal/KubePilot
 
-GitHub: [AshishVittal](https://github.com/AshishVittal)
+---
+
+**Project:** KubePilot  
+**Focus:** Kubernetes | Docker | DevOps | Monitoring | Autoscaling | CI
